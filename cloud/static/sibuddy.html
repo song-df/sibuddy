@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>sibuddy · 云端对话</title><link rel="stylesheet" href="/sibuddy.css"><script src="/sibuddy.js" defer></script></head>
+<body><main>
+<header><strong>sibuddy</strong><span id="edition">AI拍档</span><button id="logout" hidden>退出</button></header>
+<section id="auth" hidden><h1>登录云端工作台</h1>
+<form id="login"><label>用户名<input name="username" required autocomplete="username" minlength="3" maxlength="64"></label>
+<label>密码<input name="password" type="password" required autocomplete="current-password" maxlength="128"></label>
+<button>登录</button></form>
+<details id="signup" hidden><summary>用邮箱注册</summary><form id="sendCode"><label>邮箱<input name="email" type="email" required></label><button>发送验证码</button></form>
+<form id="verify" hidden><label>验证码<input name="code" required pattern="[0-9]{6}" inputmode="numeric"></label><label>用户名<input name="username" required minlength="3" maxlength="64" autocomplete="username"></label><label>设置密码<input name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password"></label><button>注册并登录</button></form></details></section>
+<section id="desk" hidden><div class="bar"><h1>云端对话</h1><button id="clear">新建对话</button></div>
+<details id="settings"><summary>模型设置</summary><label id="routeLabel" hidden>模型来源<select id="route"><option value="managed">平台额度</option><option value="own">自备 API Key</option></select></label>
+<div id="profile"><p>云端会将本次对话和 Key 转发给你指定的模型服务。Key 仅在本页使用。</p><label>模型 API 地址<input id="base" type="url" placeholder="https://api.example.com/v1" autocomplete="off"></label>
+<label>模型名称<input id="model" autocomplete="off"></label><label>API Key<input id="key" type="password" autocomplete="off" maxlength="2048"></label></div></details>
+<div id="messages" role="log" aria-live="polite"></div><form id="chat"><label>消息<textarea id="prompt" maxlength="20000" rows="3" required></textarea></label><button id="send">发送</button></form>
+<p>关闭或刷新页面会清空当前对话。</p>
+<details id="rights" hidden><summary>版本权益</summary><p id="usage"></p><label id="contactLabel">申请联系邮箱或联系方式<input id="contact" maxlength="160"></label><button id="request"></button><button id="refresh">刷新权益</button>
+<nav id="proLinks" hidden><a href="/account">进阶工作台</a><a href="/install">电脑端安装</a></nav></details></section>
+<p id="status" role="status" aria-live="polite">正在连接云端…</p></main></body></html>
