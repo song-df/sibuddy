@@ -37,12 +37,12 @@ class WorkspaceTest(unittest.TestCase):
 
     def test_standalone_web_and_byok(self):
         self.assertEqual(self.client.get('/').status_code, 200)
-        for path in ['/sibuddy','/sibuddy.js','/sibuddy.css']:
+        for path in ['/account','/sibuddy','/console.js','/console.css','/library.js','/shared-chat-ui.js']:
             self.assertEqual(self.client.get(path).status_code, 200)
         self.assertEqual(self.client.get(self.path+'/config').json()['login_domain'], NAME+'-cloud-login-v1')
         self.assertEqual(self.client.post(self.path+'/chat', json=self.turn).status_code, 401)
         headers = self.login()
-        self.assertEqual(self.client.get(self.path+'/account').json(), {'edition':'basic','upgrades':False})
+        self.assertEqual(self.client.get(self.path+'/account').json(), {'edition':'basic','upgrades':False,'username':'demo'})
         self.assertEqual(self.client.post(self.path+'/chat', json=self.turn).status_code, 403)
         def provider(request):
             self.assertEqual(request.headers['Authorization'], 'Bearer test-key')

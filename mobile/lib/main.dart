@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'widgets/phone_login.dart';
+import 'account_client.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 
 void main() => runApp(const SibuddyApp());
@@ -32,9 +34,28 @@ class _WorkspaceState extends State<Workspace> {
   final address = TextEditingController(text: initial);
   Uri? origin = cloudOrigin(initial);
   String? error;
+  final username = TextEditingController(), password = TextEditingController();
+  AccountClient? client;
+  bool busy=false, remember=false, signedIn=false;
+  Future<void> login() async {
+    if (busy) return;
+    setState(() {busy=true; error=null;});
+    try {
+      await (client ??= AccountClient(origin!)).login(username.text.trim(),password.text,remember);
+      password.clear();
+      if (mounted) setState(() => signedIn=true);
+    } catch (e) {
+      if (mounted) setState(() => error=e is FormatException ? e.message : '连接失败，请检查云端地址。');
+    } finally {if(mounted)setState(()=>busy=false);}
+  }
+  Future<void> register() async {
+    final name=await Navigator.push<String>(context,MaterialPageRoute(builder:(_)=>
+      PhoneRegistration(identity:client ??= AccountClient(origin!))));
+    if (mounted && name!=null) username.text=name;
+  }
 
   @override
-  void dispose() { address.dispose(); super.dispose(); }
+  void dispose() { address.dispose(); username.dispose(); password.dispose(); client?.close(); super.dispose(); }
 
   @override
   Widget build(BuildContext context) {
@@ -43,7 +64,7 @@ class _WorkspaceState extends State<Workspace> {
       appBar: AppBar(title: const Text('sibuddy'), actions: [
         if (server != null) IconButton(
           tooltip: '更换云端地址', icon: const Icon(Icons.settings_outlined),
-          onPressed: () => setState(() { origin = null; error = null; }),
+          onPressed: () => setState(() { origin = null; signedIn=false; client?.close(); client=null; error = null; }),
         ),
       ]),
       body: SafeArea(child: server == null
@@ -57,9 +78,11 @@ class _WorkspaceState extends State<Workspace> {
               setState(() { origin = next; error = next == null ? '请输入有效的 HTTPS 服务地址' : null; });
             }),
           ]))
+        : !signedIn ? PhoneLogin(username:username,password:password,busy:busy,remember:remember,
+            onRemember:(value)=>setState(()=>remember=value),onLogin:login,onRegister:register,error:error)
         : InAppWebView(
             key: ValueKey(server.origin),
-            initialUrlRequest: URLRequest(url: WebUri(server.resolve('/sibuddy').toString())),
+            initialUrlRequest: URLRequest(url: WebUri(server.resolve('/account?client=phone').toString())),
             initialSettings: InAppWebViewSettings(useShouldOverrideUrlLoading: true,
               allowFileAccess: false, allowContentAccess: false),
             shouldOverrideUrlLoading: (controller, action) async {

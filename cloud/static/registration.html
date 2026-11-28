@@ -1,0 +1,19 @@
+<p id="signup-invite" class="auth-switch">还没有账号？ <button type="button" id="show-signup">邮箱注册</button></p>
+<section id="registration" hidden>
+  <form id="signup-email">
+    <label for="signup-address">邮箱地址</label>
+    <input id="signup-address" type="email" autocomplete="email" required maxlength="254">
+    <button id="signup-send" class="button primary" type="submit">发送验证码</button>
+  </form>
+  <form id="signup-verify" hidden>
+    <label for="signup-code">邮箱验证码</label>
+    <input id="signup-code" autocomplete="one-time-code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required>
+    <label for="signup-name">用户名</label>
+    <input id="signup-name" autocomplete="username" minlength="3" maxlength="64" required>
+    <label for="signup-password">设置密码（至少 8 位）</label>
+    <input id="signup-password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required>
+    <button class="button primary" type="submit">验证并注册</button>
+  </form>
+  <p id="signup-message" role="status" aria-live="polite"></p>
+  <p class="auth-switch">已有账号？ <button type="button" id="show-login">返回登录</button></p>
+</section>

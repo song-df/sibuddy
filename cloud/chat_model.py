@@ -33,7 +33,10 @@ class Fallback:
                 with client.stream('POST', url, headers=headers, extensions=extensions,
                                    json={'model': self.model, 'messages': messages, 'stream': False}) as response:
                     if response.status_code != 200:
-                        return {'status': 'failed', 'assistant': '第三方模型返回错误，未自动重发。'}
+                        messages = {400:'请求参数未被接受',401:'Key 验证失败',403:'Key 或来源未获授权',
+                                    404:'接口或模型不存在',429:'额度或速率受限',503:'上游服务暂不可用'}
+                        message = messages.get(response.status_code,'服务返回错误')
+                        return {'status':'failed','assistant':f'模型服务 HTTP {response.status_code}，{message}。'}
                     raw = bytearray()
                     for chunk in response.iter_bytes():
                         if len(raw) + len(chunk) > 16 * MAX_OUTPUT:

@@ -23,18 +23,23 @@ STATIC = Path(__file__).parent / 'static'
 PREFIX = '/api/v1/console/sibuddy'
 
 
+def console_page(enable_registration=None):
+    html = (STATIC / 'console.html').read_text().replace('__LOGIN_DOMAIN__', NAME+'-cloud-login-v1')
+    if enable_registration is None:
+        enable_registration = os.getenv(NAME.upper()+'_REGISTRATION_ENABLED') == '1'
+    if enable_registration:
+        html = html.replace('<!-- registration -->', (STATIC / 'registration.html').read_text())
+    return html
+
+
 def register(app, identity, session, body, editions=None):
     @app.get('/sibuddy')
     def page():
-        return FileResponse(STATIC / 'sibuddy.html')
+        return RedirectResponse('/account', status_code=303)
 
-    @app.get('/sibuddy.js')
-    def script():
-        return FileResponse(STATIC / 'sibuddy.js', media_type='text/javascript')
-
-    @app.get('/sibuddy.css')
-    def style():
-        return FileResponse(STATIC / 'sibuddy.css', media_type='text/css')
+    @app.get('/library.js')
+    def library_script():
+        return FileResponse(STATIC / 'library.js', media_type='text/javascript')
 
     @app.get(PREFIX + '/config')
     def config():
@@ -46,12 +51,17 @@ def register(app, identity, session, body, editions=None):
     def account(request: Request):
         user = session(request, 'user')
         rights = editions.status(user['subject']) if editions else {'edition': 'basic'}
-        return {**rights, 'upgrades': editions is not None}
+        with identity.store.connect() as db:
+            name=db.execute('SELECT name FROM identity_accounts WHERE id=?',(user['subject'],)).fetchone()
+        return {**rights, 'username':name[0] if name else '', 'upgrades': editions is not None}
 
     @app.post(PREFIX + '/chat')
     async def chat(request: Request):
         user = session(request, 'user')
+        rule = app.state.account_library.policy(user['subject'])
         data = await body(request, ('id', 'text', 'history', 'profile'), limit=128*1024)
+        if rule['mode'] == 'pc' or (rule['mode']=='platform' and 'profile' in data):
+            identity.fail(403, 'model_not_allowed', '请在工作台按所选模型发送。')
         text, history = data.get('text'), data.get('history', [])
         if (not isinstance(text, str) or not text.strip() or len(text) > 20000 or
                 not isinstance(history, list) or len(history) > 24 or any(
@@ -62,7 +72,7 @@ def register(app, identity, session, body, editions=None):
         if not re.fullmatch('[a-f0-9]{32}', str(data.get('id', ''))):
             identity.fail(422, 'invalid_id', '消息标识无效。')
         if 'profile' not in data:
-            if editions is None:
+            if editions is None or rule['mode']!='platform':
                 identity.fail(403, 'model_key_required', '请填写自己的模型配置和 API Key。')
             return await run_in_threadpool(editions.chat, user['subject'], data['id'], text, history)
         profile = data['profile']
@@ -82,8 +92,30 @@ def create_app(data_dir=None):
     app = FastAPI(title='AI拍档基础版', docs_url=None, redoc_url=None, openapi_url=None)
     identity = AccountContext()
     body, session, *_ = register_accounts(app, store, identity)
+    from .library import register as register_library
+    register_library(app, store, identity, session, body)
+    identity.store = store
     register(app, identity, session, body)
-    app.add_api_route('/', lambda: RedirectResponse('/sibuddy'), methods=['GET'])
+
+    @app.get('/account')
+    def account_page():
+        from fastapi.responses import HTMLResponse
+        return HTMLResponse(console_page())
+
+    @app.get('/api/v1/console/account')
+    def account_info(request: Request):
+        who = session(request, 'user')['subject']
+        with store.connect() as db:
+            name = db.execute('SELECT name FROM identity_accounts WHERE id=?',(who,)).fetchone()[0]
+        return {'edition':'basic','username':name,'nodes':[]}
+
+    for asset in ('console.js','console.css','brand.css','logo.png','qrcode.js','shared-chat-ui.js'):
+        def resource(name):
+            def serve():
+                return FileResponse(STATIC / name)
+            return serve
+        app.add_api_route('/'+asset, resource(asset), methods=['GET'])
+    app.add_api_route('/', lambda: RedirectResponse('/account'), methods=['GET'])
 
     @app.middleware('http')
     async def boundary(request, call_next):
@@ -93,7 +125,7 @@ def create_app(data_dir=None):
             return Response(status_code=403)
         response = await call_next(request)
         response.headers.update({'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer',
-            'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+            'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
             'X-Content-Type-Options': 'nosniff'})
         return response
     return app

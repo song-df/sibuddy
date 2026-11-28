@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="zh-CN" data-login-domain="__LOGIN_DOMAIN__">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+  <title>云端工作台 · AI拍档</title><link rel="icon" href="/logo.png">
+  <link rel="stylesheet" href="/brand.css"><link rel="stylesheet" href="/console.css">
+  <script src="/qrcode.js" defer></script>
+  <script src="/shared-chat-ui.js" defer></script>
+  <!-- account extensions -->
+  <script src="/library.js" defer></script>
+  <script src="/console.js" defer></script>
+</head>
+<body><main id="console-page">
+  <section id="entry">
+    <header class="brand">
+      <img src="/logo.png" width="44" height="44" alt="">
+      <strong class="brand-name">AI拍档</strong><span id="subtitle" class="muted">云端工作台</span>
+    </header>
+    <div class="entry-card">
+      <h1 id="title" hidden></h1>
+      <p id="notice" hidden></p>
+      <div id="auth-controls">
+        <div id="login-methods" role="group" aria-label="登录方式" hidden>
+          <button id="use-password" type="button" aria-controls="password-login" aria-pressed="true">账号登录</button>
+          <button id="use-scan" type="button" aria-controls="scan-login" aria-pressed="false">扫码登录</button>
+        </div>
+        <div id="password-login">
+          <form id="login-form">
+            <label for="username">用户名</label><input id="username" name="username" autocomplete="username" required minlength="3" maxlength="64">
+            <label for="password">密码</label><input id="password" name="password" type="password" autocomplete="current-password" required maxlength="128">
+            <div id="setup-fields" hidden>
+              <label for="setup-code">一次性初始化授权码</label><input id="setup-code" autocomplete="off" type="password">
+              <label for="confirm-password">再次输入管理员密码</label><input id="confirm-password" type="password" autocomplete="new-password" maxlength="128">
+            </div>
+          </form>
+        </div>
+        <section id="scan-login" hidden>
+          <canvas id="scan-image" aria-label="AI拍档云端登录二维码" hidden></canvas>
+          <p id="scan-message" role="status"></p>
+          <button class="button secondary" id="scan-start" type="button">重新获取二维码</button>
+        </section>
+        <label id="remember-control" class="remember-login"><input id="remember-login" type="checkbox">7 天内记住登录</label>
+        <button class="button primary" id="submit" type="submit" form="login-form">登录</button>
+        <button class="button secondary" id="setup-toggle" type="button" hidden>首次设置管理员</button>
+      </div>
+      <section id="scan-approval" hidden>
+        <p id="scan-verify" class="muted"></p>
+        <button class="button primary" id="scan-confirm" type="button">确认登录</button>
+        <a class="button secondary" href="/account">返回云端工作台</a>
+      </section>
+      <p id="message" role="status" aria-live="polite"></p>
+      <!-- registration -->
+    </div>
+    <nav class="entry-links" aria-label="其他入口">
+      <a id="account-link" href="/account" hidden>云端账号</a>
+      <details id="device-options"><summary>设备选项</summary>
+        <button type="button" id="clear-login" class="quiet-button">清除此设备的登录信息</button>
+      </details>
+    </nav>
+    <section id="admin-workspace" hidden>
+      <div class="actions"><button id="admin-refresh" class="button secondary" type="button">刷新状态</button><button id="admin-logout" class="button secondary" type="button">退出并清除登录信息</button></div>
+      <div id="admin-nodes"></div>
+      <footer>管理员仅管理连接与同步状态，无权进入节点、读取资料或获取设备访问凭据。</footer>
+    </section>
+  </section>
+
+  <section id="workspace" hidden aria-labelledby="workspace-title">
+    <button id="drawer-backdrop" aria-label="关闭导航" type="button" tabindex="-1" hidden></button>
+    <aside id="workbench-sidebar" aria-label="工作台导航">
+
+      <header class="sidebar-brand">
+        <img src="/logo.png" alt="" width="38" height="38">
+        <div><strong>AI拍档</strong><span>云端工作台</span></div>
+        <button class="quiet-button mobile-only" type="button" id="close-navigation" aria-label="关闭导航">×</button>
+      </header>
+      <nav class="agent-nav" aria-label="工作台">
+        <button class="nav-item current" id="return-chat" type="button" data-needs-node>＋ 新对话</button>
+        <button class="nav-item" type="button" data-open-panel="resource-panel" data-needs-node>收藏与记忆</button>
+      </nav>
+      <nav id="thread-list" aria-label="对话列表"></nav>
+      <p id="history-status" role="status"></p>
+      <div class="sidebar-footer">
+        <button id="sidebar-node" class="nav-item node-link" type="button" data-open-panel="node-panel">
+          <span>账号与模型</span><span id="active-node" class="node-caption"></span>
+        </button>
+        <div class="account-row">
+          <span id="account-name" class="account-name"></span>
+          <button id="logout" class="quiet-button" type="button">退出并清除登录信息</button>
+        </div>
+      </div>
+    </aside>
+    <div id="agent-view">
+      <header class="agent-header">
+        <button id="open-navigation" class="quiet-button mobile-only" type="button" aria-label="展开导航" aria-controls="workbench-sidebar" aria-expanded="false">☰</button>
+        <button id="mobile-new-chat" class="quiet-button mobile-only" type="button" data-needs-node aria-label="新对话">＋</button>
+        <h1 id="workspace-title" tabindex="-1">AI 对话</h1>
+      </header>
+      <section id="assistant" class="assistant" aria-label="当前对话">
+        <div id="conversation-scroll" class="conversation-scroll">
+          <div id="assistant-empty" class="assistant-empty">
+            <img src="/logo.png" alt="" width="64" height="64">
+            <h2 id="empty-title">今天想聊些什么？</h2>
+            <p id="empty-hint">懂你的工作，守护你的隐私</p>
+          </div>
+          <div id="assistant-log" class="assistant-log" role="log" aria-label="当前云端消息"></div>
+        </div>
+        <div class="compose-area">
+          <form id="assistant-send" class="composer">
+            <label class="sr-only" for="assistant-prompt">对话</label>
+            <textarea id="assistant-prompt" required maxlength="20000" rows="2" placeholder="告诉分身你的想法"></textarea>
+            <div class="composer-actions">
+              <button class="model-button" type="button" data-open-panel="node-panel" aria-label="选择对话模型"><span id="model-label">检查模型</span> ▾</button>
+              <button class="chat-send" id="send-message" type="submit" aria-label="发送消息" title="发送消息"></button>
+            </div>
+          </form>
+          <p id="assistant-message" role="status"></p>
+        </div>
+      </section>
+    </div>
+
+    <dialog class="agent-panel" id="node-panel" aria-labelledby="node-panel-title">
+      <header><h2 id="node-panel-title">电脑与模型</h2><button type="button" class="quiet-button panel-close" data-close-panel aria-label="关闭电脑与模型">×</button></header>
+      <div class="panel-content">
+        <form id="library-model">
+          <label for="model-source">工作模型</label><select id="model-source"><option value="own">自备模型</option></select>
+          <label for="model-address">模型服务地址</label><input id="model-address" type="url" placeholder="https://api.example.com/v1">
+          <label for="model-name">模型名称</label><input id="model-name" maxlength="128">
+          <label for="model-key">API Key</label><input id="model-key" type="password" autocomplete="off">
+          <label id="pc-choice" hidden>本机模型<select id="pc-model"></select></label>
+          <label id="fallback-choice" hidden>允许使用的外部模型<select id="model-fallback"><option value="">仅本地处理</option><option value="own">自备模型</option><option value="platform">平台模型</option></select></label>
+          <button class="button primary">保存模型选择</button>
+        </form>
+        <section id="edition-services" hidden>
+          <button type="button" class="quiet-button" id="authorize-sync" hidden>授权电脑同步记忆库</button><p id="library-sync-state"></p>
+          <button type="button" class="quiet-button" id="node-history" hidden>查看原电脑工作台与历史</button>
+          <p id="edition-usage"></p><a href="/install" id="pc-download" hidden>下载 PC 工具包</a>
+          <form id="edition-request"><label>联系邮箱或联系方式<input id="edition-contact" required maxlength="160"></label><button id="edition-apply" class="button secondary"></button></form>
+        </section>
+        <label for="assistant-node">可信电脑</label><select id="assistant-node"></select>
+        <label for="workbench-model">对话模型</label><select id="workbench-model"></select>
+        <p>新设备首次解锁资料库时，请在已解锁设备的「设置 → 登录验证」获取设备验证码。</p>
+        <p id="assistant-route" class="muted"></p>
+        <div id="nodes"></div>
+        <details id="account-email" hidden>
+          <summary>账号邮箱</summary>
+          <form id="account-email-form">
+            <label for="account-email-address">邮箱</label>
+            <input id="account-email-address" type="email" autocomplete="email" required maxlength="254">
+            <button id="account-email-send" class="button secondary" type="button">发送验证码</button>
+            <label for="account-email-code">邮箱验证码</label>
+            <input id="account-email-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required>
+            <button id="account-email-verify" class="button primary" type="submit" disabled>绑定邮箱</button>
+          </form>
+          <p id="account-email-status" role="status"></p>
+        </details>
+        <details data-pro>
+          <summary>首次绑定电脑</summary>
+          <p>在电脑端完成资料库验证，再到「设置 → 节点」输入绑定码并开始同步。</p>
+          <button id="desktop-link-code" class="button secondary" type="button">获取电脑绑定码</button>
+          <p id="desktop-link-result" role="status"></p>
+        </details>
+        <details data-pro>
+          <summary>授权新手机</summary>
+          <form id="phone-web-approval">
+            <label for="phone-approval-code">手机授权码</label>
+            <input id="phone-approval-code" name="code" autocomplete="off" maxlength="16" required>
+            <p>仅确认本人手机上显示的授权码。确认后，该手机可使用云端对话。</p>
+            <button class="button primary" type="submit">确认授权手机</button>
+            <p id="phone-approval-result" role="status"></p>
+          </form>
+        </details>
+        <button id="refresh" class="button secondary" type="button">刷新状态</button>
+        <p id="node-message" role="status"></p>
+      </div>
+    </dialog>
+    <dialog class="agent-panel" id="resource-panel" aria-labelledby="resource-panel-title">
+      <header><h2 id="resource-panel-title">收藏与记忆</h2><button type="button" class="quiet-button panel-close" data-close-panel aria-label="关闭资料提交">×</button></header>
+      <div class="panel-content">
+        <form id="library-unlock"><label>资料库口令<input type="password" id="vault-pass" autocomplete="off"></label>
+          <label><input type="checkbox" id="vault-recover">使用恢复密钥</label>
+          <button id="vault-submit" class="button primary">解锁资料库</button>
+        </form>
+        <p id="vault-notice" role="status"></p><button type="button" id="vault-confirm" class="button secondary" hidden>已保存恢复密钥</button>
+        <button type="button" id="vault-lock" class="quiet-button" hidden>锁定资料库</button>
+        <div id="memory-list"></div>
+      </div>
+      <form id="assistant-resource" class="panel-content">
+        <label for="resource-title">标题</label><input id="resource-title" maxlength="200">
+        <label for="resource-text">文字</label><textarea id="resource-text" maxlength="100000" rows="4"></textarea>
+        <label for="resource-file">附件（可选，最多 4 MiB）</label><input id="resource-file" type="file">
+        <div id="resource-log" aria-label="资料同步记录"></div>
+        <p id="resource-message" role="status"></p>
+        <button class="button primary" type="submit">保存到云端记忆库</button>
+      </form>
+    </dialog>
+  </section>
+</main></body></html>
