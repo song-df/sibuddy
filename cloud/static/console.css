@@ -584,3 +584,10 @@
 .composer-actions .model-button{max-width:75%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 @media(max-width:760px){.compose-area{padding-bottom:env(safe-area-inset-bottom,0px)}#assistant-message:empty{display:none}}
+
+@supports (-webkit-touch-callout: none) {
+  @media (max-width: 760px) {
+    /* Keep Send above the iOS input accessory while editing in the phone WebView. */
+    .compose-area:focus-within { padding-bottom: max(56px, env(safe-area-inset-bottom)); }
+  }
+}
