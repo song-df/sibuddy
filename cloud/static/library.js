@@ -40,7 +40,12 @@ const cloudLibrary = (() => {
       const button=event.submitter;
       if(button) button.disabled=true;
       const output=byId(id==='library-unlock'?'vault-notice':'node-message');
-      try { await fn(); } catch(e){output.textContent=e.name==='OperationError'?'解锁失败，请核对口令或恢复密钥。':e.message;}
+      const session=csrf;
+      try {
+        if(!state) await refresh();
+        if(!state || session!==csrf) throw Error('账号会话已改变，请重新打开工作台。');
+        await fn();
+      } catch(e){output.textContent=e.name==='OperationError'?'解锁失败，请核对口令或恢复密钥。':e.message;}
       finally { if(button) button.disabled=false; }
     });
   }
